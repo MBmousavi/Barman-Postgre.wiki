@@ -1,8 +1,35 @@
-`apt install barman barman-cli`
+## Introduction
+Barman (Backup and Recovery Manager) is an open-source administration tool for disaster recovery of PostgreSQL servers written in Python. It allows your organisation to perform remote backups of multiple servers in business critical environments to reduce risk and help DBAs during the recovery phase.
+
+In this article we're going to deploy this architecture:
+
+<img src="https://user-images.githubusercontent.com/38520491/117682391-3f639b00-b1c8-11eb-9197-1c6867c54252.png" eight="60%" width="60%">
+
+We have 2 Vms. one of them running postgre container and the other is barman VM.
+
+![b1](https://user-images.githubusercontent.com/38520491/117684332-23f98f80-b1ca-11eb-9773-d41f9a7bbd37.png)
+
+***
+## Configuration 
+
+Connect to the Barman VM vai SSH and install `barman` package:
+
+`apt install barman`
+
+Process to create a password for `barman` user. You also will be able to don't do this and copy paste `postgre` user SSH public key to `authorized_key` of `Barman` user in Barman VM. 
 
 `passwd barman`
 
-`mkdir barman && chown barman: barman`
+The default (global) `barman` config file is `/etc/barman.conf`. In this file there is a variable called `barman_home`. The default path is `/var/lib/barman`. If you want to store backups and WALs somewhere else, feel free to change it. In our scenario it's `/backup/barman`.
+
+Don't forget about creating directory and it's ownership:
+
+`cd /backup && mkdir barman && chown barman: barman`
+
+After changing this variable, change the default home directory of `barman` in `passwd` file with `usermod` command:
+
+`usermod -d /backup/barman barman`  
+
 
 `vim /etc/barman.conf`
 
@@ -60,3 +87,4 @@ max_wal_size = 32MB
 172.16.50.220:5432:*:barman:barman
 172.16.50.220:5432:*:streaming_barman:barman
 ```
+***
