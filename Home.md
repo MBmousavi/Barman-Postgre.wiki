@@ -76,7 +76,7 @@ Now we should postgre itself for our desired state. Open the main postgre config
 wal_level = 'replica'
 max_wal_senders = 10
 archive_mode = on
-archive_command = 'barman-wal-archive -U barman <Barman_IP> <Service_name> %p'
+archive_command = 'barman-wal-archive -U barman <Barman_IP> <Server_name> %p'
 ```
 * **wal_level**: determines how much information is written to the WAL. The default value is **replica**, which writes enough data to support WAL archiving and replication, including running read-only queries on a standby server. **minimal** removes all logging except the information required to recover from a crash or immediate shutdown. Finally, **logical** adds information necessary to support logical decoding. Each level includes the information logged at all lower levels. This parameter can only be set at server start.+
 * **max_wal_senders**: Specifies the maximum number of concurrent connections from standby servers or streaming base backup clients, or the maximum number of simultaneously running WAL sender processes. The default is zero, meaning replication is disabled. WAL sender processes can not towards the total number of connections. This parameter can only be set at server start. **wal_level** must be set to **archive** or higher to allow connections from standby servers.
@@ -88,13 +88,12 @@ Next add this line in `pg_hba.conf` (HBA stands for host-based authentication.):
 ```
 host    replication     streaming_barman <Barman_IP>/32       trust
 ```
-
-`vim /etc/barman.d/pg.conf`
+Next connect to `Barman` and create a new file like this `/etc/barman.d/pg.conf` and put this lines:
 
 ```
-[pg]
-conninfo = host=172.16.50.220 user=barman dbname=zarinmarket
-streaming_conninfo = host=172.16.50.220 user=streaming_barman dbname=zarinmarket
+[pg] # It's a server name
+conninfo = host=<Postgre_IP> user=barman dbname=postgre
+streaming_conninfo = host=<Postgre_IP> user=streaming_barman dbname=postgre
 backup_method = postgres
 streaming_archiver = on
 archiver = on
@@ -102,11 +101,67 @@ slot_name = barman
 create_slot = auto
 max_wal_size = 32MB
 ```
-
-`vim .pgpass`
-
+In the home directory of `barman` create a file called `.pgpass`. It should be owned by barman user and group and `0600` permission. Add this lines to it:
 ```
-172.16.50.220:5432:*:barman:barman
-172.16.50.220:5432:*:streaming_barman:barman
+<Posstgre_IP>:5432:*:barman:<Password>
+<Posstgre_IP>:5432:*:streaming_barman:<Password>
 ```
+
+Now we can restart the postgre container or service and see the results.
+
+In `barman` vm run `barman check <server_name>`. It shows diagnostic information about SERVER_NAME, including: Ssh connection check, Postgre version, configuration and backup directories, archiving  process, streaming process, replication slots, etc.
+
+It may takes a few seconds to everything be ok, Run the command several times with a few seconds interval to see the changes.
+
+It should be like this at the end:
+```
+barman@Barman:~$ barman check pg
+Server pg:
+        PostgreSQL: OK
+        is_superuser: OK
+        PostgreSQL streaming: OK
+        wal_level: OK
+        replication slot: OK
+        directories: OK
+        retention policy settings: OK
+        backup maximum age: OK (no last_backup_maximum_age provided)
+        compression settings: OK
+        failed backups: OK (there are 0 failed backups)
+        minimum redundancy requirements: OK 
+        pg_basebackup: OK
+        pg_basebackup compatible: OK
+        pg_basebackup supports tablespaces mapping: OK
+        systemid coherence: OK
+        pg_receivexlog: OK
+        pg_receivexlog compatible: OK
+        receive-wal running: OK
+        archive_mode: OK
+        archive_command: OK
+        continuous archiving: OK
+        archiver errors: OK
+```
+
+If something went wrong check the `barman` log file. the default path is `/var/log/barman/barman.log`.
+
+`Barman` will create a directory with name of `server_name` that you specified in the server config file (pg.conf in this example).
+If you `cd` to this directory and `ls` (list) the directory, you will see some directories.
+```
+root@Barman:/backup/barman/pg# ls
+base  errors  identity.json  incoming  streaming  wals
+```
+The `wals` directory holds the WAls. and the `base` directory holds the full backups. To run a full backup run this command: 
+
+`barman backup <server_name>`
+
+It takes a while to complete.
+
+Take your time to explore `man barman` to see different options of this command.
+
+For a daily backup you can create a cronjob with `barman` user like this:
+
+`0 4 * * * barman backup <server_name> >> ~/full_backup.log`
+
+It will take a full backup every night at 4 AM and will keep last 4 full backups.
+
 ***
+ 
