@@ -38,7 +38,7 @@ Now open `barman` global configuration and change the `barman_home` variable and
 barman_home = /backup/barman
 retention_policy = REDUNDANCY 4
 ```
-Now let's proceed to the postgre VM. You can install `Barman` with `systemd` or wit `docker`. If you're going to use postgre with `systemd`, you should install `barman-cli` RedHat or Debian package in your Linux OS. Otherwise if you willing to use `docker`, you should customize a `postgre docker image` and install `barman-cli` in the costume `Dockerfile`. Here we already have a running postgre container, so the easy way is to install `barman-cli` inside the container. This task easily done with a `docker exec` command:
+Now let's proceed to the postgre VM. You can install `Barman` with `systemd` or with `docker`. If you're going to use postgre with `systemd`, you should install `barman-cli` RedHat or Debian package in your Linux OS. Otherwise if you willing to use `docker`, you should customize a `postgre docker image` and install `barman-cli` in the costume `Dockerfile`. Here we already have a running postgre container, so the easy way is to install `barman-cli` inside the container. This task easily done with a `docker exec` command:
 
 Connect to the postgre container:
  
