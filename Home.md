@@ -16,7 +16,7 @@ Connect to the Barman VM via SSH and install `barman` package:
 
 `apt install barman` or `yum install barman`
 
-Process to create a password for `barman` user. You also will be able to don't do this and copy paste `postgre` user SSH public key to `authorized_key` of `Barman` user in Barman VM. 
+Proceed to create a password for `barman` user. You also will be able to don't do this and copy paste `postgre` user SSH public key to `authorized_key` of `Barman` user in Barman VM. 
 
 `passwd barman`
 
